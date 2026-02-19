@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Precision Link 10Hz</title>
+</head>
+<body style="background:#000; color:#fff; text-align:center;">
+    <h1 id="spd">0 km/h</h1>
+    <button id="btn" style="padding:20px;">CONNECT</button>
+    <div id="stat">Disconnected</div>
+
+    <script>
+        // ※ここをご自身のGAS URLに必ず書き換えてください
+        const GAS_URL = "https://script.google.com/macros/s/AKfycbyNIzYchHg_J0obGf2vFYR3f-81mp6s31vteG7-KYt0WbEORWmrnZZLaKxVp-lvzZeL/exec"; 
+        
+        async function connect() {
+            const dev = await navigator.bluetooth.requestDevice({
+                filters: [{name: "M5_PRO"}], optionalServices: ["4fafc201-1fb5-459e-8fcc-c5c9c331914b"]
+            });
+            const srv = await dev.gatt.connect();
+            const char = await (await srv.getPrimaryService("4fafc201-1fb5-459e-8fcc-c5c9c331914b")).getCharacteristic("beb5483e-36e1-4688-b7f5-ea07361b26a8");
+            
+            await char.startNotifications();
+            char.addEventListener('characteristicvaluechanged', (e) => {
+                const val = new TextDecoder().decode(e.target.value);
+                document.getElementById('spd').innerText = val.split('\n')[0].split(',')[2] + " km/h";
+                fetch(GAS_URL, {method: "POST", mode: "no-cors", body: val});
+                document.getElementById('stat').innerText = "Streaming...";
+            });
+        }
+        document.getElementById('btn').onclick = connect;
+    </script>
+</body>
+</html>
